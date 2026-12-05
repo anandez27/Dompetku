@@ -392,11 +392,19 @@
       const SUPABASE_URL = "https://pdcevlkxyricogdwjodv.supabase.co";
       const SUPABASE_PUBLISHABLE_KEY =
         "sb_publishable_5--mFVlKlpQB7yN-0aCnMg_plXcN7eQ";
-      const supabase = window.supabase.createClient(
+      const $ = (id) => document.getElementById(id);
+      if (!window.supabase) {
+        $("authMessage").textContent =
+          "Pustaka Supabase gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.";
+        $("authMessage").classList.remove("hidden");
+        $("authForm").addEventListener("submit", (e) => e.preventDefault());
+        throw new Error("supabase-js tidak termuat");
+      }
+      // Nama "db" dipakai karena "supabase" sudah dideklarasikan oleh pustaka CDN.
+      const db = window.supabase.createClient(
         SUPABASE_URL,
         SUPABASE_PUBLISHABLE_KEY,
       );
-      const $ = (id) => document.getElementById(id);
       const categories = {
         income: [
           "Gaji",
@@ -428,7 +436,12 @@
           currency: "IDR",
           maximumFractionDigits: 0,
         }).format(n || 0);
-      const today = () => new Date().toISOString().slice(0, 10);
+      // Tanggal menurut zona waktu perangkat, bukan UTC.
+      const today = () => {
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, "0");
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      };
       function showMessage(id, msg) {
         $(id).textContent = msg;
         $(id).classList.remove("hidden");
@@ -440,36 +453,52 @@
           .join("");
         if (selected && list.includes(selected)) $("category").value = selected;
       }
+      function resetForm() {
+        editingId = null;
+        $("txForm").reset();
+        $("date").value = today();
+        fillCategories();
+        $("formHeading").textContent = "Tambah transaksi";
+        $("submitBtn").textContent = "Simpan transaksi";
+        $("cancelEdit").classList.add("hidden");
+      }
       $("type").addEventListener("change", () => fillCategories());
-      $("date").value = today();
-      fillCategories();
+      resetForm();
       function setSignedIn(user) {
+        // Abaikan event berulang untuk pengguna yang sama.
+        if ((user?.id ?? null) === (currentUser?.id ?? null)) return;
         currentUser = user;
         $("authPanel").classList.toggle("hidden", !!user);
         $("appPanel").classList.toggle("hidden", !user);
         $("logoutBtn").classList.toggle("hidden", !user);
         $("status").textContent = user ? "Tersambung" : "Belum masuk";
+        transactions = [];
+        resetForm();
+        $("monthFilter").value = "";
+        render();
+        if (realtimeChannel) {
+          db.removeChannel(realtimeChannel);
+          realtimeChannel = null;
+        }
         if (user) {
           $("userEmail").textContent = user.email || "akun aktif";
+          $("password").value = "";
           loadTransactions();
           subscribeRealtime();
-        } else {
-          transactions = [];
-          render();
-          if (realtimeChannel) {
-            supabase.removeChannel(realtimeChannel);
-            realtimeChannel = null;
-          }
         }
       }
       async function loadTransactions() {
+        if (!currentUser) return;
+        const userId = currentUser.id;
         $("status").textContent = "Memuat data…";
-        const { data, error } = await supabase
+        const { data, error } = await db
           .from("transactions")
           .select("*")
-          .eq("user_id", currentUser.id)
+          .eq("user_id", userId)
           .order("date", { ascending: false })
           .order("created_at", { ascending: false });
+        // Pengguna sudah keluar/berganti saat data masih dimuat.
+        if (currentUser?.id !== userId) return;
         if (error) {
           $("status").textContent = "Gagal memuat";
           alert("Tidak dapat mengambil data: " + error.message);
@@ -480,9 +509,9 @@
         render();
       }
       function subscribeRealtime() {
-        if (realtimeChannel) supabase.removeChannel(realtimeChannel);
-        realtimeChannel = supabase
-          .channel("dompetku-" + currentUser.id)
+        realtimeChannel = db
+          // Nama unik agar tidak bentrok dengan channel lama yang belum tertutup.
+          .channel("dompetku-" + currentUser.id + "-" + Date.now())
           .on(
             "postgres_changes",
             {
@@ -500,7 +529,7 @@
         $("loginBtn").disabled = true;
         $("authMessage").classList.add("hidden");
         try {
-          const { data, error } = await supabase.auth.signInWithPassword({
+          const { data, error } = await db.auth.signInWithPassword({
             email: $("email").value.trim(),
             password: $("password").value,
           });
@@ -518,25 +547,23 @@
       $("signupBtn").onclick = async () => {
         const email = $("email").value.trim(),
           password = $("password").value;
-        if (!$("email").checkValidity() || !email || password.length < 6) {
+        if (!email || !$("email").checkValidity()) {
           $("email").reportValidity();
-          if (password.length < 6)
-            showMessage(
-              "authMessage",
-              "Isi kata sandi minimal 6 karakter terlebih dahulu.",
-            );
+          return;
+        }
+        if (password.length < 6) {
+          showMessage(
+            "authMessage",
+            "Isi kata sandi minimal 6 karakter terlebih dahulu.",
+          );
           return;
         }
         $("signupBtn").disabled = true;
         $("authMessage").classList.add("hidden");
         try {
-          const { data, error } = await supabase.auth.signUp({
-            email,
-            password,
-          });
+          const { data, error } = await db.auth.signUp({ email, password });
           if (error) throw error;
           if (data.session) {
-            showMessage("authMessage", "Akun dibuat. Kamu sudah masuk.");
             setSignedIn(data.user);
           } else
             showMessage(
@@ -554,11 +581,16 @@
         }
       };
       $("logoutBtn").onclick = async () => {
-        await supabase.auth.signOut();
+        const { error } = await db.auth.signOut();
+        if (error) {
+          alert("Gagal keluar: " + error.message);
+          return;
+        }
         setSignedIn(null);
       };
       $("txForm").addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (!currentUser) return;
         let amount = Number($("amount").value);
         if (!Number.isSafeInteger(amount) || amount <= 0) {
           alert("Masukkan jumlah rupiah yang valid.");
@@ -573,31 +605,28 @@
           date: $("date").value,
           description: $("description").value.trim(),
         };
-        let result = editingId
-          ? await supabase
-              .from("transactions")
-              .update(payload)
-              .eq("id", editingId)
-              .eq("user_id", currentUser.id)
-          : await supabase.from("transactions").insert(payload);
-        $("submitBtn").disabled = false;
-        if (result.error) {
-          alert("Transaksi gagal disimpan: " + result.error.message);
-          return;
+        try {
+          const { error } = editingId
+            ? await db
+                .from("transactions")
+                .update(payload)
+                .eq("id", editingId)
+                .eq("user_id", currentUser.id)
+            : await db.from("transactions").insert(payload);
+          if (error) throw error;
+          resetForm();
+          await loadTransactions();
+        } catch (error) {
+          alert("Transaksi gagal disimpan: " + error.message);
+        } finally {
+          $("submitBtn").disabled = false;
         }
-        editingId = null;
-        $("txForm").reset();
-        $("date").value = today();
-        fillCategories();
-        $("formHeading").textContent = "Tambah transaksi";
-        $("submitBtn").textContent = "Simpan transaksi";
-        $("cancelEdit").classList.add("hidden");
-        await loadTransactions();
       });
+      // id bisa berupa angka atau UUID, jadi dibandingkan sebagai teks.
       function editTx(id) {
-        let t = transactions.find((x) => x.id === id);
+        let t = transactions.find((x) => String(x.id) === String(id));
         if (!t) return;
-        editingId = id;
+        editingId = t.id;
         $("type").value = t.type;
         fillCategories(t.category);
         $("amount").value = t.amount;
@@ -606,20 +635,12 @@
         $("formHeading").textContent = "Edit transaksi";
         $("submitBtn").textContent = "Simpan perubahan";
         $("cancelEdit").classList.remove("hidden");
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        $("formHeading").scrollIntoView({ behavior: "smooth" });
       }
-      $("cancelEdit").onclick = () => {
-        editingId = null;
-        $("txForm").reset();
-        $("date").value = today();
-        fillCategories();
-        $("formHeading").textContent = "Tambah transaksi";
-        $("submitBtn").textContent = "Simpan transaksi";
-        $("cancelEdit").classList.add("hidden");
-      };
+      $("cancelEdit").onclick = resetForm;
       async function deleteTx(id) {
         if (!confirm("Hapus transaksi ini?")) return;
-        const { error } = await supabase
+        const { error } = await db
           .from("transactions")
           .delete()
           .eq("id", id)
@@ -628,6 +649,7 @@
           alert("Gagal menghapus: " + error.message);
           return;
         }
+        if (String(editingId) === String(id)) resetForm();
         await loadTransactions();
       }
       function render() {
@@ -647,7 +669,7 @@
         $("rows").innerHTML = list
           .map(
             (t) =>
-              `<tr><td>${t.date}</td><td><b>${escapeHtml(t.category)}</b><div class="sub">${escapeHtml(t.description || (t.type === "income" ? "Pemasukan" : "Pengeluaran"))}</div></td><td class="${t.type === "income" ? "green" : "red"}">${t.type === "income" ? "+" : "−"}${rupiah(Number(t.amount))}</td><td><button class="secondary" onclick="editTx('${t.id}')">Edit</button> <button class="del" onclick="deleteTx('${t.id}')">Hapus</button></td></tr>`,
+              `<tr><td>${escapeHtml(t.date)}</td><td><b>${escapeHtml(t.category)}</b><div class="sub">${escapeHtml(t.description || (t.type === "income" ? "Pemasukan" : "Pengeluaran"))}</div></td><td class="${t.type === "income" ? "green" : "red"}">${t.type === "income" ? "+" : "−"}${rupiah(Number(t.amount))}</td><td><button class="secondary" onclick="editTx('${escapeHtml(t.id)}')">Edit</button> <button class="del" onclick="deleteTx('${escapeHtml(t.id)}')">Hapus</button></td></tr>`,
           )
           .join("");
         $("empty").style.display = list.length ? "none" : "block";
@@ -675,7 +697,9 @@
           a = document.createElement("a");
         a.href = url;
         a.download = name;
+        document.body.appendChild(a);
         a.click();
+        a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
       $("exportBtn").onclick = () => {
@@ -731,11 +755,12 @@
           !confirm(
             "Impor " +
               old.length +
-              " transaksi dari penyimpanan lokal ke akun cloud? Transaksi cloud yang sudah ada tidak dihapus.",
+              " transaksi dari penyimpanan lokal ke akun cloud? Transaksi cloud yang sudah ada tidak dihapus. Mengimpor dua kali akan membuat data ganda.",
           )
         )
           return;
         let rows = old
+          .filter(Boolean)
           .map((t) => ({
             user_id: currentUser.id,
             type: t.type,
@@ -755,7 +780,7 @@
           alert("Tidak ada transaksi valid untuk diimpor.");
           return;
         }
-        const { error } = await supabase.from("transactions").insert(rows);
+        const { error } = await db.from("transactions").insert(rows);
         if (error) {
           alert("Impor gagal: " + error.message);
           return;
@@ -763,16 +788,10 @@
         alert(rows.length + " transaksi berhasil diimpor.");
         await loadTransactions();
       };
-      supabase.auth
-        .getSession()
-        .then(({ data }) => setSignedIn(data.session?.user || null));
-      supabase.auth.onAuthStateChange((_event, session) => {
-        if (
-          session?.user &&
-          (!currentUser || currentUser.id !== session.user.id)
-        )
-          setSignedIn(session.user);
-        else if (!session) setSignedIn(null);
+      // Event ini juga memulihkan sesi saat halaman dibuka. setTimeout mencegah
+      // pemanggilan Supabase di dalam callback auth yang bisa membuat macet.
+      db.auth.onAuthStateChange((_event, session) => {
+        setTimeout(() => setSignedIn(session?.user || null), 0);
       });
     </script>
   </body>
