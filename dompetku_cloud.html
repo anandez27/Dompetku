@@ -1,0 +1,964 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DompetKu — Catatan Uang</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f5f4f0;
+        --card: #ffffff;
+        --ink: #202a31;
+        --muted: #6e7778;
+        --primary: #315e58;
+        --line: #e5e3dc;
+        --green: #24745d;
+        --red: #a8544c;
+        --radius: 18px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(ellipse at 50% 0, #e9eee9 0, transparent 36rem),
+          var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.5 system-ui,
+          -apple-system,
+          Segoe UI,
+          sans-serif;
+      }
+      header {
+        background: linear-gradient(115deg, #203a37, #315e58);
+        color: white;
+        padding: 22px max(18px, calc((100% - 1080px) / 2));
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        box-shadow: 0 8px 26px #203a3724;
+      }
+      header h1 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+        font-size: 26px;
+        letter-spacing: -0.04em;
+      }
+      header h1::before {
+        display: grid;
+        width: 36px;
+        height: 36px;
+        place-items: center;
+        border: 1px solid #ffffff38;
+        border-radius: 12px;
+        background: #ffffff18;
+        content: "Rp";
+        font-size: 12px;
+        letter-spacing: 0;
+      }
+      header p {
+        margin: 3px 0 0;
+        color: #eaf0ed;
+        font-size: 14px;
+      }
+      main {
+        max-width: 1080px;
+        margin: 30px auto;
+        padding: 0 20px 48px;
+      }
+      .panel,
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 22px;
+        box-shadow: 0 8px 26px #20345a0a;
+      }
+      .panel h2 {
+        letter-spacing: -0.025em;
+      }
+      .cards .card:first-child {
+        background: linear-gradient(140deg, #f2f5f0, #e8eee8);
+        border-color: #dce5dc;
+      }
+      .cards .card:nth-child(2) {
+        background: linear-gradient(140deg, #f5f8f4, #edf4ed);
+        border-color: #dce9dc;
+      }
+      .cards .card:nth-child(3) {
+        background: linear-gradient(140deg, #fcf8f6, #f7eeea);
+        border-color: #ecded8;
+      }
+      .auth {
+        max-width: 460px;
+        margin: 38px auto;
+        padding: 28px;
+      }
+      .auth p {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+      .label {
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .amount {
+        font-weight: 750;
+        font-size: clamp(22px, 3vw, 30px);
+        letter-spacing: -0.035em;
+        margin-top: 8px;
+        overflow-wrap: anywhere;
+      }
+      .green {
+        color: var(--green);
+      }
+      .red {
+        color: var(--red);
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(260px, 0.85fr) minmax(0, 1.5fr);
+        gap: 20px;
+      }
+      .layout > *,
+      .cards > * {
+        min-width: 0;
+      }
+      h2 {
+        font-size: 19px;
+        margin: 0 0 18px;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        color: #43534e;
+        font-weight: 600;
+        margin: 14px 0 6px;
+      }
+      input,
+      select {
+        width: 100%;
+        padding: 11px 12px;
+        border: 1px solid #dbded8;
+        border-radius: 12px;
+        background: white;
+        color: var(--ink);
+        font: inherit;
+        transition:
+          border-color 150ms ease,
+          box-shadow 150ms ease;
+      }
+      input:hover,
+      select:hover {
+        border-color: #aebbb3;
+      }
+      input:focus,
+      select:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px #315e581a;
+        outline: none;
+      }
+      button {
+        border: 0;
+        border-radius: 12px;
+        padding: 11px 14px;
+        font: inherit;
+        font-weight: 650;
+        cursor: pointer;
+        transition:
+          background-color 150ms ease,
+          box-shadow 150ms ease,
+          transform 150ms ease;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #a7b4a8;
+        outline-offset: 2px;
+      }
+      button:disabled {
+        cursor: wait;
+        opacity: 0.65;
+      }
+      .primary {
+        background: linear-gradient(135deg, #315e58, #264b46);
+        color: white;
+        width: 100%;
+        margin-top: 15px;
+        box-shadow: 0 5px 12px #315e582e;
+      }
+      .primary:hover {
+        box-shadow: 0 7px 16px #315e583d;
+        transform: translateY(-1px);
+      }
+      .secondary {
+        background: #f0f1ed;
+        color: #3c514d;
+      }
+      .secondary:hover {
+        background: #e5e9e3;
+      }
+      .danger {
+        background: #fff0ed;
+        color: var(--red);
+      }
+      .actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 13px;
+      }
+      .actions button {
+        font-size: 13px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 13px 10px;
+        border-bottom: 1px solid var(--line);
+        font-size: 13px;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 11px;
+        letter-spacing: 0.045em;
+        text-transform: uppercase;
+      }
+      tbody tr {
+        transition: background-color 140ms ease;
+      }
+      tbody tr:hover {
+        background: #fafbf8;
+      }
+      td:last-child,
+      th:last-child {
+        text-align: right;
+      }
+      .sub {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .del {
+        background: #fff1ee;
+        color: var(--red);
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+      .empty {
+        text-align: center;
+        color: var(--muted);
+        padding: 32px 16px;
+        border: 1px dashed #d8ddd5;
+        border-radius: 14px;
+        background: #fafbf8;
+      }
+      .filter {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .filter input {
+        max-width: 190px;
+      }
+      .note {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 15px;
+      }
+      .msg {
+        padding: 10px 12px;
+        border: 1px solid #d9e7e1;
+        border-radius: 12px;
+        background: #eef4f1;
+        color: #2e4c45;
+        font-size: 13px;
+        margin: 12px 0;
+        overflow-wrap: anywhere;
+      }
+      .hidden {
+        display: none !important;
+      }
+      .top-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      @media (max-width: 720px) {
+        .cards {
+          grid-template-columns: 1fr 1fr;
+        }
+        .cards .card:first-child {
+          grid-column: span 2;
+        }
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        main {
+          margin-top: 15px;
+        }
+        .panel {
+          padding: 15px;
+        }
+        .table-wrap {
+          overflow-x: auto;
+        }
+        table {
+          min-width: 520px;
+        }
+      }
+      @media (max-width: 560px) {
+        header {
+          padding: 16px;
+          align-items: flex-start;
+        }
+        header h1 {
+          font-size: 22px;
+        }
+        header p {
+          max-width: 30ch;
+          font-size: 13px;
+        }
+        .top-actions {
+          flex-wrap: wrap;
+          justify-content: flex-end;
+        }
+        main {
+          padding-right: 12px;
+          padding-left: 12px;
+        }
+        .panel,
+        .card {
+          padding: 14px;
+          border-radius: 14px;
+        }
+        .auth {
+          margin: 20px auto;
+        }
+        .cards {
+          gap: 9px;
+        }
+        .cards .card:not(:first-child) {
+          padding: 12px;
+        }
+        .amount {
+          font-size: clamp(18px, 6vw, 24px);
+        }
+        input,
+        select,
+        button {
+          min-height: 44px;
+        }
+        input,
+        select {
+          font-size: 16px;
+        }
+        .actions button {
+          flex: 1 1 145px;
+          white-space: normal;
+          line-height: 1.3;
+        }
+        .filter input {
+          flex: 1 1 0;
+          min-width: 0;
+          max-width: none;
+        }
+        .table-wrap {
+          overflow: visible;
+        }
+        table,
+        tbody {
+          display: block;
+          width: 100%;
+          min-width: 0;
+        }
+        thead {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip: rect(0, 0, 0, 0);
+          white-space: nowrap;
+        }
+        tbody tr {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          gap: 2px 10px;
+          padding: 10px 0;
+          border-bottom: 1px solid var(--line);
+        }
+        tbody td {
+          min-width: 0;
+          padding: 2px 0;
+          border: 0;
+          overflow-wrap: anywhere;
+        }
+        tbody td:first-child,
+        tbody td:nth-child(2),
+        tbody td:nth-child(3) {
+          grid-column: 1;
+        }
+        tbody td:last-child {
+          grid-column: 2;
+          grid-row: 1 / span 3;
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 6px;
+          white-space: nowrap;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>DompetKu</h1>
+        <p>Catat uang masuk dan keluar dengan mudah.</p>
+      </div>
+      <div class="top-actions">
+        <button class="secondary hidden" id="logoutBtn">Keluar</button>
+      </div>
+    </header>
+    <main>
+      <section class="panel auth" id="authPanel">
+        <h2>Masuk ke DompetKu</h2>
+        <p>
+          Gunakan email dan kata sandi yang sama di laptop dan HP agar catatan
+          keuangan tersinkron.
+        </p>
+        <div id="authMessage" class="msg hidden"></div>
+        <form id="authForm">
+          <label for="email">Email</label
+          ><input
+            id="email"
+            type="email"
+            autocomplete="email"
+            required
+            placeholder="nama@email.com"
+          />
+          <label for="password">Kata sandi</label
+          ><input
+            id="password"
+            type="password"
+            autocomplete="current-password"
+            minlength="6"
+            required
+            placeholder="Minimal 6 karakter"
+          />
+          <button class="primary" type="submit" id="loginBtn">Masuk</button>
+        </form>
+        <button
+          class="secondary"
+          id="signupBtn"
+          type="button"
+          style="width: 100%; margin-top: 9px"
+        >
+          Buat akun baru
+        </button>
+      </section>
+      <div id="appPanel" class="hidden">
+        <div class="msg">
+          Akun aktif: <b id="userEmail"></b>. Data transaksi disimpan di
+          Supabase dan akan muncul pada perangkat lain setelah masuk dengan akun
+          yang sama.
+        </div>
+        <section class="cards">
+          <div class="card">
+            <div class="label">Saldo saat ini</div>
+            <div class="amount" id="balance">Rp0</div>
+          </div>
+          <div class="card">
+            <div class="label">Total pemasukan</div>
+            <div class="amount green" id="income">Rp0</div>
+          </div>
+          <div class="card">
+            <div class="label">Total pengeluaran</div>
+            <div class="amount red" id="expense">Rp0</div>
+          </div>
+        </section>
+        <div class="layout">
+          <section class="panel">
+            <h2 id="formHeading">Tambah transaksi</h2>
+            <form id="txForm">
+              <label for="type">Jenis transaksi</label
+              ><select id="type">
+                <option value="income">Pemasukan</option>
+                <option value="expense">Pengeluaran</option>
+              </select>
+              <label for="amount">Jumlah (Rp)</label
+              ><input
+                id="amount"
+                type="number"
+                min="1"
+                step="1"
+                placeholder="Contoh: 50000"
+                required
+              />
+              <label for="category">Kategori</label
+              ><select id="category"></select>
+              <label for="date">Tanggal</label
+              ><input id="date" type="date" required />
+              <label for="description">Keterangan (opsional)</label
+              ><input
+                id="description"
+                maxlength="90"
+                placeholder="Contoh: uang makan, hasil kerja"
+              />
+              <button class="primary" id="submitBtn" type="submit">
+                Simpan transaksi
+              </button>
+              <button
+                class="secondary hidden"
+                id="cancelEdit"
+                type="button"
+                style="width: 100%; margin-top: 8px"
+              >
+                Batal edit
+              </button>
+            </form>
+            <p class="note">
+              Pastikan perangkat terhubung internet saat menambah atau mengubah
+              transaksi.
+            </p>
+          </section>
+          <section class="panel">
+            <h2>Riwayat transaksi</h2>
+            <div class="actions">
+              <button class="secondary" id="exportBtn">
+                Ekspor CSV / Excel</button
+              ><button class="secondary" id="backupBtn">Cadangkan data</button
+              ><button class="secondary" id="importLocalBtn">
+                Impor data lokal lama
+              </button>
+            </div>
+            <div class="filter">
+              <input
+                id="monthFilter"
+                type="month"
+                aria-label="Filter bulan"
+              /><button class="secondary" id="clearFilter">Semua</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Transaksi</th>
+                    <th>Jumlah</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+              </table>
+            </div>
+            <div id="empty" class="empty">Belum ada transaksi.</div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+      const SUPABASE_URL = "https://pdcevlkxyricogdwjodv.supabase.co";
+      const SUPABASE_PUBLISHABLE_KEY =
+        "sb_publishable_5--mFVlKlpQB7yN-0aCnMg_plXcN7eQ";
+      const supabase = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_PUBLISHABLE_KEY,
+      );
+      const $ = (id) => document.getElementById(id);
+      const categories = {
+        income: [
+          "Gaji",
+          "Bisnis/Usaha",
+          "Freelance",
+          "Hadiah",
+          "Investasi",
+          "Lainnya",
+        ],
+        expense: [
+          "Makanan",
+          "Transportasi",
+          "Belanja",
+          "Tagihan",
+          "Pendidikan",
+          "Kesehatan",
+          "Hiburan",
+          "Sedekah",
+          "Lainnya",
+        ],
+      };
+      let transactions = [],
+        editingId = null,
+        currentUser = null,
+        realtimeChannel = null;
+      const rupiah = (n) =>
+        new Intl.NumberFormat("id-ID", {
+          style: "currency",
+          currency: "IDR",
+          maximumFractionDigits: 0,
+        }).format(n || 0);
+      const today = () => new Date().toISOString().slice(0, 10);
+      function showMessage(id, msg) {
+        $(id).textContent = msg;
+        $(id).classList.remove("hidden");
+      }
+      function fillCategories(selected) {
+        let list = categories[$("type").value];
+        $("category").innerHTML = list
+          .map((c) => `<option>${c}</option>`)
+          .join("");
+        if (selected && list.includes(selected)) $("category").value = selected;
+      }
+      $("type").addEventListener("change", () => fillCategories());
+      $("date").value = today();
+      fillCategories();
+      function setSignedIn(user) {
+        currentUser = user;
+        $("authPanel").classList.toggle("hidden", !!user);
+        $("appPanel").classList.toggle("hidden", !user);
+        $("logoutBtn").classList.toggle("hidden", !user);
+        if (user) {
+          $("userEmail").textContent = user.email || "akun aktif";
+          loadTransactions();
+          subscribeRealtime();
+        } else {
+          transactions = [];
+          render();
+          if (realtimeChannel) {
+            supabase.removeChannel(realtimeChannel);
+            realtimeChannel = null;
+          }
+        }
+      }
+      async function loadTransactions() {
+        const { data, error } = await supabase
+          .from("transactions")
+          .select("*")
+          .eq("user_id", currentUser.id)
+          .order("date", { ascending: false })
+          .order("created_at", { ascending: false });
+        if (error) {
+          alert("Tidak dapat mengambil data: " + error.message);
+          return;
+        }
+        transactions = data || [];
+        render();
+      }
+      function subscribeRealtime() {
+        if (realtimeChannel) supabase.removeChannel(realtimeChannel);
+        realtimeChannel = supabase
+          .channel("dompetku-" + currentUser.id)
+          .on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: "transactions",
+              filter: "user_id=eq." + currentUser.id,
+            },
+            () => loadTransactions(),
+          )
+          .subscribe();
+      }
+      $("authForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        $("loginBtn").disabled = true;
+        $("authMessage").classList.add("hidden");
+        try {
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email: $("email").value.trim(),
+            password: $("password").value,
+          });
+          if (error) throw error;
+          setSignedIn(data.user);
+        } catch (error) {
+          showMessage(
+            "authMessage",
+            "Gagal masuk: " + (error.message || "Terjadi kesalahan koneksi."),
+          );
+        } finally {
+          $("loginBtn").disabled = false;
+        }
+      });
+      $("signupBtn").onclick = async () => {
+        const email = $("email").value.trim(),
+          password = $("password").value;
+        if (!$("email").checkValidity() || !email || password.length < 6) {
+          $("email").reportValidity();
+          if (password.length < 6)
+            showMessage(
+              "authMessage",
+              "Isi kata sandi minimal 6 karakter terlebih dahulu.",
+            );
+          return;
+        }
+        $("signupBtn").disabled = true;
+        $("authMessage").classList.add("hidden");
+        try {
+          const { data, error } = await supabase.auth.signUp({
+            email,
+            password,
+          });
+          if (error) throw error;
+          if (data.session) {
+            showMessage("authMessage", "Akun dibuat. Kamu sudah masuk.");
+            setSignedIn(data.user);
+          } else
+            showMessage(
+              "authMessage",
+              "Pendaftaran berhasil. Periksa email untuk verifikasi, lalu masuk menggunakan email dan kata sandi tadi.",
+            );
+        } catch (error) {
+          showMessage(
+            "authMessage",
+            "Gagal membuat akun: " +
+              (error.message || "Terjadi kesalahan koneksi."),
+          );
+        } finally {
+          $("signupBtn").disabled = false;
+        }
+      };
+      $("logoutBtn").onclick = async () => {
+        await supabase.auth.signOut();
+        setSignedIn(null);
+      };
+      $("txForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        let amount = Number($("amount").value);
+        if (!Number.isSafeInteger(amount) || amount <= 0) {
+          alert("Masukkan jumlah rupiah yang valid.");
+          return;
+        }
+        $("submitBtn").disabled = true;
+        const payload = {
+          user_id: currentUser.id,
+          type: $("type").value,
+          amount,
+          category: $("category").value,
+          date: $("date").value,
+          description: $("description").value.trim(),
+        };
+        let result = editingId
+          ? await supabase
+              .from("transactions")
+              .update(payload)
+              .eq("id", editingId)
+              .eq("user_id", currentUser.id)
+          : await supabase.from("transactions").insert(payload);
+        $("submitBtn").disabled = false;
+        if (result.error) {
+          alert("Transaksi gagal disimpan: " + result.error.message);
+          return;
+        }
+        editingId = null;
+        $("txForm").reset();
+        $("date").value = today();
+        fillCategories();
+        $("formHeading").textContent = "Tambah transaksi";
+        $("submitBtn").textContent = "Simpan transaksi";
+        $("cancelEdit").classList.add("hidden");
+        await loadTransactions();
+      });
+      function editTx(id) {
+        let t = transactions.find((x) => x.id === id);
+        if (!t) return;
+        editingId = id;
+        $("type").value = t.type;
+        fillCategories(t.category);
+        $("amount").value = t.amount;
+        $("date").value = t.date;
+        $("description").value = t.description || "";
+        $("formHeading").textContent = "Edit transaksi";
+        $("submitBtn").textContent = "Simpan perubahan";
+        $("cancelEdit").classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      $("cancelEdit").onclick = () => {
+        editingId = null;
+        $("txForm").reset();
+        $("date").value = today();
+        fillCategories();
+        $("formHeading").textContent = "Tambah transaksi";
+        $("submitBtn").textContent = "Simpan transaksi";
+        $("cancelEdit").classList.add("hidden");
+      };
+      async function deleteTx(id) {
+        if (!confirm("Hapus transaksi ini?")) return;
+        const { error } = await supabase
+          .from("transactions")
+          .delete()
+          .eq("id", id)
+          .eq("user_id", currentUser.id);
+        if (error) {
+          alert("Gagal menghapus: " + error.message);
+          return;
+        }
+        await loadTransactions();
+      }
+      function render() {
+        let income = transactions
+            .filter((t) => t.type === "income")
+            .reduce((s, t) => s + Number(t.amount), 0),
+          expense = transactions
+            .filter((t) => t.type === "expense")
+            .reduce((s, t) => s + Number(t.amount), 0);
+        $("balance").textContent = rupiah(income - expense);
+        $("income").textContent = rupiah(income);
+        $("expense").textContent = rupiah(expense);
+        let month = $("monthFilter").value,
+          list = [...transactions]
+            .filter((t) => !month || t.date.startsWith(month))
+            .sort((a, b) => b.date.localeCompare(a.date));
+        $("rows").innerHTML = list
+          .map(
+            (t) =>
+              `<tr><td>${t.date}</td><td><b>${escapeHtml(t.category)}</b><div class="sub">${escapeHtml(t.description || (t.type === "income" ? "Pemasukan" : "Pengeluaran"))}</div></td><td class="${t.type === "income" ? "green" : "red"}">${t.type === "income" ? "+" : "−"}${rupiah(Number(t.amount))}</td><td><button class="secondary" onclick="editTx('${t.id}')">Edit</button> <button class="del" onclick="deleteTx('${t.id}')">Hapus</button></td></tr>`,
+          )
+          .join("");
+        $("empty").style.display = list.length ? "none" : "block";
+      }
+      function escapeHtml(s) {
+        return String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      }
+      $("monthFilter").onchange = render;
+      $("clearFilter").onclick = () => {
+        $("monthFilter").value = "";
+        render();
+      };
+      function download(name, content, type) {
+        let url = URL.createObjectURL(new Blob([content], { type })),
+          a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      $("exportBtn").onclick = () => {
+        let lines = [
+          ["Tanggal", "Jenis", "Kategori", "Jumlah (Rp)", "Keterangan"],
+          ...transactions.map((t) => [
+            t.date,
+            t.type === "income" ? "Pemasukan" : "Pengeluaran",
+            t.category,
+            t.amount,
+            t.description || "",
+          ]),
+        ];
+        download(
+          "laporan-dompetku.csv",
+          "\uFEFF" +
+            lines
+              .map((r) =>
+                r
+                  .map((v) => '"' + String(v).replace(/"/g, '""') + '"')
+                  .join(","),
+              )
+              .join("\r\n"),
+          "text/csv;charset=utf-8",
+        );
+      };
+      $("backupBtn").onclick = () =>
+        download(
+          "cadangan-dompetku.json",
+          JSON.stringify(transactions, null, 2),
+          "application/json",
+        );
+      $("importLocalBtn").onclick = async () => {
+        let raw = localStorage.getItem("dompetku_transactions");
+        if (!raw) {
+          alert(
+            "Tidak ditemukan data lokal DompetKu pada browser ini. Jika masih ada di laptop lama, buka aplikasi DompetKu versi lama di browser yang sama.",
+          );
+          return;
+        }
+        let old;
+        try {
+          old = JSON.parse(raw);
+        } catch {
+          alert("Data lokal tidak terbaca.");
+          return;
+        }
+        if (!Array.isArray(old) || !old.length) {
+          alert("Tidak ada transaksi lokal untuk diimpor.");
+          return;
+        }
+        if (
+          !confirm(
+            "Impor " +
+              old.length +
+              " transaksi dari penyimpanan lokal ke akun cloud? Transaksi cloud yang sudah ada tidak dihapus.",
+          )
+        )
+          return;
+        let rows = old
+          .map((t) => ({
+            user_id: currentUser.id,
+            type: t.type,
+            amount: Number(t.amount),
+            category: t.category || "Lainnya",
+            date: t.date,
+            description: t.description || "",
+          }))
+          .filter(
+            (t) =>
+              ["income", "expense"].includes(t.type) &&
+              Number.isSafeInteger(t.amount) &&
+              t.amount > 0 &&
+              t.date,
+          );
+        if (!rows.length) {
+          alert("Tidak ada transaksi valid untuk diimpor.");
+          return;
+        }
+        const { error } = await supabase.from("transactions").insert(rows);
+        if (error) {
+          alert("Impor gagal: " + error.message);
+          return;
+        }
+        alert(rows.length + " transaksi berhasil diimpor.");
+        await loadTransactions();
+      };
+      supabase.auth
+        .getSession()
+        .then(({ data }) => setSignedIn(data.session?.user || null));
+      supabase.auth.onAuthStateChange((_event, session) => {
+        if (
+          session?.user &&
+          (!currentUser || currentUser.id !== session.user.id)
+        )
+          setSignedIn(session.user);
+        else if (!session) setSignedIn(null);
+      });
+    </script>
+  </body>
+</html>
