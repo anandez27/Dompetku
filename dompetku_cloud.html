@@ -3,29 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>DompetKu — Catatan Uang</title>
+    <title>DompetKu — Sinkronisasi Cloud</title>
     <style>
       :root {
-        color-scheme: light;
-        --bg: #f5f4f0;
-        --card: #ffffff;
-        --ink: #202a31;
-        --muted: #6e7778;
-        --primary: #315e58;
-        --line: #e5e3dc;
-        --green: #24745d;
-        --red: #a8544c;
-        --radius: 18px;
+        --bg: #f5f0e8;
+        --card: #fffdf9;
+        --ink: #30251e;
+        --muted: #88796d;
+        --brown: #76543d;
+        --line: #e9dfd3;
+        --green: #287a54;
+        --red: #b64c42;
       }
       * {
         box-sizing: border-box;
       }
       body {
         margin: 0;
-        min-height: 100vh;
-        background:
-          radial-gradient(ellipse at 50% 0, #e9eee9 0, transparent 36rem),
-          var(--bg);
+        background: var(--bg);
         color: var(--ink);
         font:
           15px/1.5 system-ui,
@@ -34,94 +29,58 @@
           sans-serif;
       }
       header {
-        background: linear-gradient(115deg, #203a37, #315e58);
+        background: var(--brown);
         color: white;
-        padding: 22px max(18px, calc((100% - 1080px) / 2));
+        padding: 22px max(18px, calc((100% - 1050px) / 2));
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
         flex-wrap: wrap;
-        box-shadow: 0 8px 26px #203a3724;
       }
       header h1 {
-        display: flex;
-        align-items: center;
-        gap: 10px;
         margin: 0;
-        font-size: 26px;
-        letter-spacing: -0.04em;
-      }
-      header h1::before {
-        display: grid;
-        width: 36px;
-        height: 36px;
-        place-items: center;
-        border: 1px solid #ffffff38;
-        border-radius: 12px;
-        background: #ffffff18;
-        content: "Rp";
-        font-size: 12px;
-        letter-spacing: 0;
+        font-size: 25px;
       }
       header p {
         margin: 3px 0 0;
-        color: #eaf0ed;
-        font-size: 14px;
+        color: #eadfd5;
       }
       main {
-        max-width: 1080px;
-        margin: 30px auto;
-        padding: 0 20px 48px;
+        max-width: 1050px;
+        margin: 22px auto;
+        padding: 0 18px 45px;
       }
       .panel,
       .card {
         background: var(--card);
         border: 1px solid var(--line);
-        border-radius: var(--radius);
-        padding: 22px;
-        box-shadow: 0 8px 26px #20345a0a;
-      }
-      .panel h2 {
-        letter-spacing: -0.025em;
-      }
-      .cards .card:first-child {
-        background: linear-gradient(140deg, #f2f5f0, #e8eee8);
-        border-color: #dce5dc;
-      }
-      .cards .card:nth-child(2) {
-        background: linear-gradient(140deg, #f5f8f4, #edf4ed);
-        border-color: #dce9dc;
-      }
-      .cards .card:nth-child(3) {
-        background: linear-gradient(140deg, #fcf8f6, #f7eeea);
-        border-color: #ecded8;
+        border-radius: 16px;
+        padding: 18px;
+        box-shadow: 0 4px 16px #4a33200a;
       }
       .auth {
-        max-width: 460px;
-        margin: 38px auto;
-        padding: 28px;
+        max-width: 480px;
+        margin: 25px auto;
       }
       .auth p {
         color: var(--muted);
-        font-size: 14px;
+        font-size: 13px;
       }
       .cards {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 16px;
-        margin-bottom: 20px;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 13px;
+        margin-bottom: 18px;
       }
       .label {
         color: var(--muted);
-        font-size: 14px;
-        font-weight: 600;
+        font-size: 13px;
       }
       .amount {
         font-weight: 750;
-        font-size: clamp(22px, 3vw, 30px);
-        letter-spacing: -0.035em;
-        margin-top: 8px;
+        font-size: clamp(20px, 3vw, 27px);
+        margin-top: 5px;
         overflow-wrap: anywhere;
       }
       .green {
@@ -133,93 +92,53 @@
       .layout {
         display: grid;
         grid-template-columns: minmax(260px, 0.85fr) minmax(0, 1.5fr);
-        gap: 20px;
-      }
-      .layout > *,
-      .cards > * {
-        min-width: 0;
+        gap: 18px;
       }
       h2 {
-        font-size: 19px;
-        margin: 0 0 18px;
+        font-size: 18px;
+        margin: 0 0 15px;
       }
       label {
         display: block;
         font-size: 13px;
-        color: #43534e;
-        font-weight: 600;
-        margin: 14px 0 6px;
+        color: var(--muted);
+        margin: 11px 0 5px;
       }
       input,
       select {
         width: 100%;
         padding: 11px 12px;
-        border: 1px solid #dbded8;
-        border-radius: 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
         background: white;
         color: var(--ink);
         font: inherit;
-        transition:
-          border-color 150ms ease,
-          box-shadow 150ms ease;
-      }
-      input:hover,
-      select:hover {
-        border-color: #aebbb3;
-      }
-      input:focus,
-      select:focus {
-        border-color: var(--primary);
-        box-shadow: 0 0 0 3px #315e581a;
-        outline: none;
       }
       button {
         border: 0;
-        border-radius: 12px;
+        border-radius: 10px;
         padding: 11px 14px;
         font: inherit;
         font-weight: 650;
         cursor: pointer;
-        transition:
-          background-color 150ms ease,
-          box-shadow 150ms ease,
-          transform 150ms ease;
-      }
-      button:focus-visible,
-      input:focus-visible,
-      select:focus-visible {
-        outline: 3px solid #a7b4a8;
-        outline-offset: 2px;
-      }
-      button:disabled {
-        cursor: wait;
-        opacity: 0.65;
       }
       .primary {
-        background: linear-gradient(135deg, #315e58, #264b46);
+        background: var(--brown);
         color: white;
         width: 100%;
         margin-top: 15px;
-        box-shadow: 0 5px 12px #315e582e;
-      }
-      .primary:hover {
-        box-shadow: 0 7px 16px #315e583d;
-        transform: translateY(-1px);
       }
       .secondary {
-        background: #f0f1ed;
-        color: #3c514d;
-      }
-      .secondary:hover {
-        background: #e5e9e3;
+        background: #eee5da;
+        color: var(--brown);
       }
       .danger {
-        background: #fff0ed;
+        background: #f8e9e6;
         color: var(--red);
       }
       .actions {
         display: flex;
-        gap: 10px;
+        gap: 8px;
         flex-wrap: wrap;
         margin-bottom: 13px;
       }
@@ -233,22 +152,13 @@
       th,
       td {
         text-align: left;
-        padding: 13px 10px;
+        padding: 11px 8px;
         border-bottom: 1px solid var(--line);
         font-size: 13px;
       }
       th {
         color: var(--muted);
         font-weight: 600;
-        font-size: 11px;
-        letter-spacing: 0.045em;
-        text-transform: uppercase;
-      }
-      tbody tr {
-        transition: background-color 140ms ease;
-      }
-      tbody tr:hover {
-        background: #fafbf8;
       }
       td:last-child,
       th:last-child {
@@ -259,18 +169,15 @@
         color: var(--muted);
       }
       .del {
-        background: #fff1ee;
+        background: #f8e9e6;
         color: var(--red);
-        padding: 8px 10px;
+        padding: 6px 9px;
         font-size: 12px;
       }
       .empty {
         text-align: center;
         color: var(--muted);
-        padding: 32px 16px;
-        border: 1px dashed #d8ddd5;
-        border-radius: 14px;
-        background: #fafbf8;
+        padding: 28px 8px;
       }
       .filter {
         display: flex;
@@ -287,13 +194,11 @@
       }
       .msg {
         padding: 10px 12px;
-        border: 1px solid #d9e7e1;
-        border-radius: 12px;
-        background: #eef4f1;
-        color: #2e4c45;
+        border-radius: 10px;
+        background: #f0e9df;
+        color: #5f4938;
         font-size: 13px;
         margin: 12px 0;
-        overflow-wrap: anywhere;
       }
       .hidden {
         display: none !important;
@@ -326,114 +231,13 @@
           min-width: 520px;
         }
       }
-      @media (max-width: 560px) {
-        header {
-          padding: 16px;
-          align-items: flex-start;
-        }
-        header h1 {
-          font-size: 22px;
-        }
-        header p {
-          max-width: 30ch;
-          font-size: 13px;
-        }
-        .top-actions {
-          flex-wrap: wrap;
-          justify-content: flex-end;
-        }
-        main {
-          padding-right: 12px;
-          padding-left: 12px;
-        }
-        .panel,
-        .card {
-          padding: 14px;
-          border-radius: 14px;
-        }
-        .auth {
-          margin: 20px auto;
-        }
-        .cards {
-          gap: 9px;
-        }
-        .cards .card:not(:first-child) {
-          padding: 12px;
-        }
-        .amount {
-          font-size: clamp(18px, 6vw, 24px);
-        }
-        input,
-        select,
-        button {
-          min-height: 44px;
-        }
-        input,
-        select {
-          font-size: 16px;
-        }
-        .actions button {
-          flex: 1 1 145px;
-          white-space: normal;
-          line-height: 1.3;
-        }
-        .filter input {
-          flex: 1 1 0;
-          min-width: 0;
-          max-width: none;
-        }
-        .table-wrap {
-          overflow: visible;
-        }
-        table,
-        tbody {
-          display: block;
-          width: 100%;
-          min-width: 0;
-        }
-        thead {
-          position: absolute;
-          width: 1px;
-          height: 1px;
-          overflow: hidden;
-          clip: rect(0, 0, 0, 0);
-          white-space: nowrap;
-        }
-        tbody tr {
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) auto;
-          gap: 2px 10px;
-          padding: 10px 0;
-          border-bottom: 1px solid var(--line);
-        }
-        tbody td {
-          min-width: 0;
-          padding: 2px 0;
-          border: 0;
-          overflow-wrap: anywhere;
-        }
-        tbody td:first-child,
-        tbody td:nth-child(2),
-        tbody td:nth-child(3) {
-          grid-column: 1;
-        }
-        tbody td:last-child {
-          grid-column: 2;
-          grid-row: 1 / span 3;
-          display: flex;
-          align-items: center;
-          justify-content: flex-end;
-          gap: 6px;
-          white-space: nowrap;
-        }
-      }
     </style>
   </head>
   <body>
     <header>
       <div>
         <h1>DompetKu</h1>
-        <p>Catat uang masuk dan keluar dengan mudah.</p>
+        <p>Keuangan pribadi, tersinkron antar perangkat.</p>
       </div>
       <div class="top-actions">
         <button class="secondary hidden" id="logoutBtn">Keluar</button>
